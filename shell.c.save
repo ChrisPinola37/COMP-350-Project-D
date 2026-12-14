@@ -1,0 +1,105 @@
+//Chris Pinola shell.c for Project C
+main(){
+
+	int i;
+	char line[80];
+	char filename[7];
+	char buffer[13312];
+	int sectorsRead;
+
+	char dir[512];
+	char name[7];
+	char num[4];
+	int entry;
+	int j;
+	int sectors;
+	int tens;
+	char delname[7];
+	char copyname[7];
+	int k;
+	while(1){
+		syscall(0, "SHELL> ", 0, 0);
+		syscall(1, line, 0, 0);
+
+		i = 0;
+		while(i < 6 && line[5+i] != 0 && line[5+i] != 0xa && line[5+i] != 0xd && line[5+i] != ' '){
+			filename[i] = line[5+i];
+			i++;
+		}
+		filename[i] = '\0';
+
+		if(line[0]=='t' && line[1]=='y' && line[2]=='p' && line[3]=='e' && line[4]==' '){
+			syscall(3, filename, buffer, &sectorsRead);
+			if(sectorsRead > 0){
+				syscall(0, buffer, 0, 0);
+			}
+			else{
+				syscall(0, "File not found\r\n", 0, 0);
+			}
+		}
+		else if(line[0]=='e' && line[1]=='x' && line[2]=='e' && line[3]=='c' && line[4]==' '){
+
+			syscall(3, filename, buffer, &sectorsRead);
+			if(sectorsRead > 0){
+				syscall(4, filename, 0, 0);
+			}
+			else{
+				syscall(0, "Program doesnt exist\r\n", 0, 0);
+			}
+		}
+		else if(line[0]=='d' && line[1]=='i' && line[2]=='r' && (line[3]==0xa || line[3]==0xd || line[3]==' ' || line[3]==0)){
+			syscall(2, dir, 2, 0);            /* read directory sector */
+
+			for(entry = 0; entry < 512; entry = entry + 32){
+				if(dir[entry] == 0)           /* deleted / empty entry */
+					continue;
+
+				/* copy the name (max 6 chars) and terminate it */
+			for(j = 0; j < 6; j++){
+				if(dir[entry + j] == 0)
+					break;
+				name[j] = dir[entry + j];
+			}
+			name[j] = '\0';
+
+				/* count sectors (optional size) */
+			sectors = 0;
+			for(j = 6; j < 32; j++){
+				if(dir[entry + j] == 0)
+					break;
+				sectors++;
+			}
+
+				/* convert sectors (max 26) to text without / or % */
+			tens = 0;
+			while(sectors >= 10){
+				sectors = sectors - 10;
+				tens++;
+			}
+			j = 0;
+			if(tens > 0)
+				num[j++] = '0' + tens;
+			num[j++] = '0' + sectors;
+			num[j] = '\0';
+				syscall(0, name, 0, 0);
+				syscall(0, "  ", 0, 0);
+				syscall(0, num, 0, 0);
+				syscall(0, " sectors\r\n", 0, 0);
+			}
+		}
+		else if(line[0]=='d' && line[1]=='e' && line[2]=='l' && line[3]==' '){
+			i = 0;
+			while(i < 6 && line[4+i] != 0 && line[4+i] != 0xa &&
+			      line[4+i] != 0xd && line[4+i] != ' '){
+				delname[i] = line[4+i];
+				i++;
+			}
+			delname[i] = '\0';
+
+			syscall(7, delname, 0, 0);
+		}
+		else{
+			syscall(0, "Invalid Command\r\n", 0, 0);
+		}
+	}
+}
